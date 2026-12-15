@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Colour Trading - Big / Small Predictor</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: radial-gradient(circle at 30% 20%, #2b1055, #000010 70%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #fff;
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+      text-align: center;
+    }
+    h1 {
+      font-size: 20px;
+      letter-spacing: 1px;
+      color: #ffd700;
+      margin-bottom: 6px;
+    }
+    .sub {
+      font-size: 12px;
+      color: #bbb;
+      margin-bottom: 22px;
+    }
+    .inputs {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+    input {
+      width: 90px;
+      height: 70px;
+      font-size: 30px;
+      font-weight: bold;
+      text-align: center;
+      border: 2px solid #444;
+      border-radius: 14px;
+      background: #111;
+      color: #fff;
+      outline: none;
+    }
+    input:focus { border-color: #ffd700; }
+    button {
+      width: 100%;
+      padding: 14px;
+      font-size: 17px;
+      font-weight: bold;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      background: linear-gradient(90deg, #ffd700, #ff8c00);
+      color: #000;
+      transition: 0.2s;
+    }
+    button:hover { transform: scale(1.03); }
+    button:active { transform: scale(0.98); }
+    .result {
+      margin-top: 22px;
+      min-height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      border-radius: 14px;
+      transition: 0.3s;
+    }
+    .big {
+      color: #00e5ff;
+      text-shadow: 0 0 12px rgba(0,229,255,0.8);
+      background: rgba(0,229,255,0.08);
+    }
+    .small {
+      color: #4cd964;
+      text-shadow: 0 0 12px rgba(76,217,100,0.8);
+      background: rgba(76,217,100,0.08);
+    }
+    .none {
+      color: #888;
+      font-size: 16px;
+      font-weight: 500;
+    }
+    .arrow {
+      font-size: 24px;
+      color: #ff3b3b;
+      align-self: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>COLOUR TRADING</h1>
+    <p class="sub">2 Numbers daalo → BIG ya SMALL result paao</p>
+
+    <div class="inputs">
+      <input type="text" id="num1" maxlength="1" inputmode="numeric" placeholder="?" />
+      <div class="arrow">➤</div>
+      <input type="text" id="num2" maxlength="1" inputmode="numeric" placeholder="?" />
+    </div>
+
+    <button onclick="checkResult()">Check Result</button>
+
+    <div id="result" class="result none">Waiting...</div>
+  </div>
+
+  <script>
+    // PDF chart ke hisaab se mapping:
+    // "24":"BIG", "42":"BIG", "57":"BIG", "31":"SMALL", ...
+    const chart = {
+      "24": "BIG",
+      "42": "BIG",
+      "57": "BIG",
+      "31": "SMALL",
+      "25": "BIG",
+      "83": "BIG",
+      "63": "BIG",
+      "29": "BIG",
+
+      "91": "BIG",
+      "63": "BIG",
+      "39": "SMALL",
+      "77": "SMALL",
+      "54": "BIG",
+      "06": "SMALL",
+      "63": "BIG",
+      "35": "SMALL",
+
+      "66": "BIG",
+      "31": "SMALL",
+      "87": "BIG",
+      "13": "SMALL",
+      "79": "BIG",
+      "16": "BIG",
+      "96": "BIG",
+      "35": "SMALL",
+
+      "39": "BIG",
+      "19": "BIG",
+      "63": "SMALL",
+      "65": "SMALL",
+      "93": "SMALL",
+      "36": "BIG",
+      "00": "BIG",
+      "94": "BIG",
+
+      "68": "BIG",
+      "42": "SMALL",
+      "05": "SMALL",
+      "51": "SMALL",
+      "40": "BIG",
+      "25": "BIG",
+      "54": "BIG",
+      "96": "SMALL",
+
+      "98": "BIG",
+      "56": "SMALL",
+      "45": "BIG",
+      "70": "BIG",
+      "55": "BIG",
+      "75": "BIG",
+      "13": "BIG",
+      "20": "SMALL",
+
+      "73": "SMALL",
+      "29": "BIG",
+      "87": "BIG",
+      "15": "BIG",
+      "74": "BIG",
+      "36": "SMALL",
+      "61": "SMALL",
+      "20": "SMALL",
+
+      "70": "BIG",
+      "91": "BIG",
+      "87": "BIG",
+      "05": "BIG",
+      "74": "BIG",
+      "48": "SMALL",
+      "61": "SMALL",
+      "20": "SMALL",
+
+      "01": "SMALL",
+      "10": "BIG",
+      "02": "BIG",
+      "20": "SMALL",
+      "02": "BIG",
+      "20": "BIG",
+      "03": "SMALL",
+      "30": "SMALL",
+
+      "04": "BIG",
+      "40": "BIG",
+      "05": "BIG",
+      "50": "SMALL",
+      "06": "SMALL",
+      "60": "BIG",
+      "07": "SMALL",
+      "70": "SMALL"
+    };
+
+    function checkResult() {
+      const n1 = document.getElementById('num1').value.trim();
+      const n2 = document.getElementById('num2').value.trim();
+      const res = document.getElementById('result');
+
+      if (!/^\d$/.test(n1) || !/^\d$/.test(n2)) {
+        res.className = 'result none';
+        res.textContent = 'Sahi 2 numbers daalo (0-9)';
+        return;
+      }
+
+      const key = n1 + n2;
+      const answer = chart[key];
+
+      if (answer) {
+        res.className = 'result ' + answer.toLowerCase();
+        res.textContent = answer;
+      } else {
+        res.className = 'result none';
+        res.textContent = 'Is pair ka data chart mein nahi hai';
+      }
+    }
+
+    // Auto check jab dono input bhar jaye
+    document.getElementById('num1').addEventListener('input', autoCheck);
+    document.getElementById('num2').addEventListener('input', autoCheck);
+    function autoCheck() {
+      const a = document.getElementById('num1').value;
+      const b = document.getElementById('num2').value;
+      if (a.length === 1 && b.length === 1) checkResult();
+    }
+  </script>
+</body>
+</html>
